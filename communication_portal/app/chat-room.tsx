@@ -20,7 +20,13 @@ type Peer = { id: string; name: string; isOnline?: boolean; lastSeenAt?: string 
 
 function formatTime(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function presenceText(peer: Peer | null, fallbackName: string) {
@@ -37,6 +43,7 @@ function presenceText(peer: Peer | null, fallbackName: string) {
 export default function ChatRoom({ currentUser }: { currentUser: User }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [peer, setPeer] = useState<Peer | null>(null);
+  const [members, setMembers] = useState<Peer[]>([]);
   const [text, setText] = useState("");
   const [reply, setReply] = useState<Message | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +55,7 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
   const chunksRef = useRef<Blob[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const fallbackPeerName = currentUser.id.toLowerCase() === "jj" ? "mom" : "JJ";
-  const canViewPeerActivity = currentUser.id === "mom";
+  const canViewPeerActivity = currentUser.id !== "JJ";
   const peerName = peer?.name ?? fallbackPeerName;
   const status = canViewPeerActivity ? presenceText(peer, fallbackPeerName) : "Private member";
 
@@ -56,9 +63,10 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
     try {
       const res = await fetch("/api/messages", { cache: "no-store" });
       if (!res.ok) throw new Error();
-      const data = await res.json() as { messages?: Message[]; peer?: Peer | null };
+      const data = await res.json() as { messages?: Message[]; peer?: Peer | null; members?: Peer[] };
       setMessages(data.messages ?? []);
       setPeer(data.peer ?? null);
+      setMembers(data.members ?? []);
       setError("");
     } catch {
       setError("Unable to sync messages right now. Please try again later.");
@@ -137,9 +145,9 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">J</span><div><strong>Between Us</strong><small>Just for mom and JJ</small></div></div>
       <div className="today-card"><span>TODAY</span><strong>Leave what you want<br />to say right here.</strong><small>Your messages stay safely between you</small></div>
-      <div className="members"><p>MEMBERS · 2</p>
+      <div className="members"><p>MEMBERS · {members.length || 3}</p>
         <div className="member"><span className="avatar peach">ME</span><div><b>{currentUser.name}</b><small>Online</small></div><i className="online" /></div>
-        <div className="member"><span className="avatar blue">{peerName.slice(0, 2).toUpperCase()}</span><div><b>{peerName}</b><small>{status}</small></div>{canViewPeerActivity && <i className={peer?.isOnline ? "online" : "offline"} />}</div>
+        {(members.length ? members.filter(member => member.id !== currentUser.id) : peer ? [peer] : []).map(member => <div className="member" key={member.id}><span className="avatar blue">{member.name.slice(0, 2).toUpperCase()}</span><div><b>{member.name}</b><small>{canViewPeerActivity ? presenceText(member, member.name) : "Private member"}</small></div>{canViewPeerActivity && <i className={member.isOnline ? "online" : "offline"} />}</div>)}
       </div>
       <a className="account" href="/api/auth/logout">Sign out</a>
     </aside>

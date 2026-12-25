@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 export type AppUser = {
   userId: string;
-  username: "mom" | "JJ";
+  username: "mom" | "JJ" | "DAD";
   displayName: string;
   email: string;
 };
@@ -16,6 +16,7 @@ const encoder = new TextEncoder();
 const users: Record<string, AppUser> = {
   mom: { userId: "mom", username: "mom", displayName: "mom", email: "mom@jj-space.local" },
   jj: { userId: "JJ", username: "JJ", displayName: "JJ", email: "jj@jj-space.local" },
+  dad: { userId: "DAD", username: "DAD", displayName: "DAD", email: "dad@jj-space.local" },
 };
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -52,7 +53,7 @@ async function secureEqual(left: string, right: string): Promise<boolean> {
 export async function authenticate(username: string, password: string): Promise<AppUser | null> {
   const normalized = username.trim().toLowerCase();
   const user = users[normalized];
-  const expected = normalized === "mom" ? env.MOM_PASSWORD : normalized === "jj" ? env.JJ_PASSWORD : undefined;
+  const expected = normalized === "mom" ? env.MOM_PASSWORD : normalized === "jj" ? env.JJ_PASSWORD : normalized === "dad" ? env.DAD_PASSWORD : undefined;
   if (!user || !expected || !(await secureEqual(password, expected))) return null;
   return user;
 }

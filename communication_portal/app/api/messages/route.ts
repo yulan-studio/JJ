@@ -20,8 +20,6 @@ async function ensureParticipant() {
   const now = Date.now();
   const existing = await env.DB.prepare("SELECT user_id FROM participants WHERE user_id = ?").bind(user.userId).first();
   if (!existing) {
-    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM participants").first<{ total: number }>();
-    if ((count?.total ?? 0) >= 2) return null;
     await env.DB.prepare("INSERT INTO participants (user_id, display_name, email, joined_at, last_seen_at) VALUES (?, ?, ?, ?, ?)").bind(user.userId, user.displayName, user.email, now, now).run();
   } else {
     await env.DB.prepare("UPDATE participants SET display_name = ?, email = ?, last_seen_at = ? WHERE user_id = ?").bind(user.displayName, user.email, now, user.userId).run();
@@ -34,11 +32,10 @@ export async function GET() {
   if (!user) return Response.json({ error: "unauthorized" }, { status: 403 });
   const result = await env.DB.prepare(`SELECT m.id, m.author_id AS authorId, p.display_name AS authorName, m.content, m.type, m.media_key AS mediaKey, m.created_at AS createdAt, m.reply_to AS replyTo, r.content AS replyContent, rp.display_name AS replyAuthor FROM messages m JOIN participants p ON p.user_id = m.author_id LEFT JOIN messages r ON r.id = m.reply_to LEFT JOIN participants rp ON rp.user_id = r.author_id ORDER BY m.id ASC LIMIT 500`).all<MessageRow>();
   const now = Date.now();
-  const peer = await env.DB.prepare(`SELECT user_id AS id, display_name AS name, last_seen_at AS lastSeenAt
-    FROM participants WHERE user_id != ? ORDER BY joined_at ASC LIMIT 1`).bind(user.userId).first<{
-      id: string; name: string; lastSeenAt: number | null;
-    }>();
-  const canViewPeerActivity = user.userId === "mom";
+  const participants = await env.DB.prepare(`SELECT user_id AS id, display_name AS name, last_seen_at AS lastSeenAt FROM participants ORDER BY joined_at ASC`).all<{
+    id: string; name: string; lastSeenAt: number | null;
+  }>();
+  const canViewPeerActivity = user.userId !== "JJ";
   const messages = result.results.map((row) => ({
     ...row,
     mediaUrl: row.mediaKey ? `/api/media/${encodeURIComponent(row.mediaKey)}` : null,
@@ -46,16 +43,9 @@ export async function GET() {
   }));
   return Response.json({
     messages,
-    peer: peer
-      ? canViewPeerActivity
-        ? {
-            id: peer.id,
-            name: peer.name,
-            isOnline: Boolean(peer.lastSeenAt && peer.lastSeenAt >= now - 15_000),
-            lastSeenAt: peer.lastSeenAt ? new Date(peer.lastSeenAt).toISOString() : null,
-          }
-        : { id: peer.id, name: peer.name }
-      : null,
+    members: participants.results.map((member) => canViewPeerActivity
+      ? { id: member.id, name: member.name, isOnline: Boolean(member.lastSeenAt && member.lastSeenAt >= now - 15_000), lastSeenAt: member.lastSeenAt ? new Date(member.lastSeenAt).toISOString() : null }
+      : { id: member.id, name: member.name }),
   });
 }
 

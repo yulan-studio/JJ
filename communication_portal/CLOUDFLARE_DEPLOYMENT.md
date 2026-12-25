@@ -37,10 +37,11 @@ pnpm wrangler d1 migrations apply DB --remote
 ```text
 MOM_PASSWORD=mom 的密码
 JJ_PASSWORD=JJ 的密码
+DAD_PASSWORD=DAD 的密码
 SESSION_SECRET=一串至少 32 个字符的随机值
 ```
 
-三个值都选择 Secret，不要保存为普通明文变量，也不要写入 GitHub。用户名固定为 `mom` 和 `JJ`，大小写不敏感；登录会话使用 HMAC 签名的 HttpOnly Cookie，并在 30 天后到期。
+四个值都选择 Secret，不要保存为普通明文变量，也不要写入 GitHub。用户名为 `mom`、`JJ` 和 `DAD`，大小写不敏感；登录会话使用 HMAC 签名的 HttpOnly Cookie，并在 30 天后到期。
 
 ## 5. 日常更新
 
