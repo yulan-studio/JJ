@@ -32,8 +32,8 @@ export default function LoginForm() {
       <div className="login-symbol">J</div>
       <p className="login-kicker">PRIVATE SPACE</p>
       <h1>Between Us</h1>
-      <p className="login-copy">A quiet space just for mom and JJ</p>
-      <label>Username<input autoCapitalize="none" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="mom or JJ" required /></label>
+      <p className="login-copy">A quiet space for JJ, mom and dad</p>
+      <label>Username<input autoCapitalize="none" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="JJ mom dad" required /></label>
       <label>Password<input autoComplete="current-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
       {error && <p className="login-error" role="alert">{error}</p>}
       <button type="submit" disabled={loading}>{loading ? "Signing in…" : "Enter our space"}</button>
