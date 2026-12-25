@@ -152,7 +152,7 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
       <a className="account" href="/api/auth/logout">Sign out</a>
     </aside>
     <section className="conversation">
-      <header className="chat-header"><div><h1>{peerName}</h1><p>{canViewPeerActivity && <span className={peer?.isOnline ? "online" : "offline"} />} {canViewPeerActivity ? status : "Our private conversation"}</p></div><div className="day-pill">Today</div></header>
+      <header className="chat-header"><div><h1>Our private conversation</h1><p>{members.filter(member => member.id !== currentUser.id).map(member => <span key={member.id}>{member.name}: {canViewPeerActivity ? presenceText(member, member.name) : "Private member"}{member.id !== members.filter(item => item.id !== currentUser.id).at(-1)?.id ? " · " : ""}</span>)}</p></div><div className="day-pill">Today</div></header>
       <div className="messages" aria-live="polite">
         <div className="date-line"><span>Today</span></div>
         {!loading && !messages.length && <div className="welcome"><span>✦</span><h2>Start with the first hello</h2><p>This space is ready for your conversation.</p></div>}
