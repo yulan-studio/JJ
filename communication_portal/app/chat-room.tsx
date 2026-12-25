@@ -147,7 +147,7 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
       <div className="today-card"><span>TODAY</span><strong>Leave what you want<br />to say right here.</strong><small>Your messages stay safely between you</small></div>
       <div className="members"><p>MEMBERS · {members.length || 3}</p>
         <div className="member"><span className="avatar peach">ME</span><div><b>{currentUser.name}</b><small>Online</small></div><i className="online" /></div>
-        {(members.length ? members.filter(member => member.id !== currentUser.id) : peer ? [peer] : []).map(member => <div className="member" key={member.id}><span className="avatar blue">{member.name.slice(0, 2).toUpperCase()}</span><div><b>{member.name}</b><small>{canViewPeerActivity ? presenceText(member, member.name) : "Private member"}</small></div>{canViewPeerActivity && <i className={member.isOnline ? "online" : "offline"} />}</div>)}
+        {(members.length ? members.filter(member => member.id !== currentUser.id) : peer ? [peer] : []).map(member => <div className="member" key={member.id}><span className="avatar blue">{member.name.toUpperCase()}</span><div><b>{member.name}</b><small>{canViewPeerActivity ? presenceText(member, member.name) : "Private member"}</small></div>{canViewPeerActivity && <i className={member.isOnline ? "online" : "offline"} />}</div>)}
       </div>
       <a className="account" href="/api/auth/logout">Sign out</a>
     </aside>
@@ -159,9 +159,8 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
         {messages.map(message => {
           const mine = message.authorId === currentUser.id || message.authorId === "me";
           return <article key={message.id} className={`message-row ${mine ? "mine" : "theirs"}`}>
-            {!mine && <span className="avatar blue small">{message.authorName.slice(0, 2).toUpperCase()}</span>}
+            {!mine && <span className="avatar blue small">{message.authorName.toUpperCase()}</span>}
             <div className="message-wrap">
-              {!mine && <div className="message-author">{message.authorName}</div>}
               <div className={`bubble ${message.type !== "text" ? "media-bubble" : ""}`}>
                 {message.replyTo && <div className="reply-quote"><b>{message.replyAuthor}</b>{message.replyContent}</div>}
                 {message.type === "image" && (message.mediaUrl ? <img src={message.mediaUrl} alt={message.content} /> : <div className="photo-placeholder"><ImageIcon size={28} /><span>Image message</span></div>)}
