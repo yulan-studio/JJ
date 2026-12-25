@@ -159,8 +159,9 @@ export default function ChatRoom({ currentUser }: { currentUser: User }) {
         {messages.map(message => {
           const mine = message.authorId === currentUser.id || message.authorId === "me";
           return <article key={message.id} className={`message-row ${mine ? "mine" : "theirs"}`}>
-            {!mine && <span className="avatar blue small">{peerName.slice(0, 2).toUpperCase()}</span>}
+            {!mine && <span className="avatar blue small">{message.authorName.slice(0, 2).toUpperCase()}</span>}
             <div className="message-wrap">
+              {!mine && <div className="message-author">{message.authorName}</div>}
               <div className={`bubble ${message.type !== "text" ? "media-bubble" : ""}`}>
                 {message.replyTo && <div className="reply-quote"><b>{message.replyAuthor}</b>{message.replyContent}</div>}
                 {message.type === "image" && (message.mediaUrl ? <img src={message.mediaUrl} alt={message.content} /> : <div className="photo-placeholder"><ImageIcon size={28} /><span>Image message</span></div>)}
