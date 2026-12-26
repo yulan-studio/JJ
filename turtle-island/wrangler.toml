@@ -13,5 +13,5 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "turtle-island-scores"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "e1c182f9-4d37-4ab2-afd7-5e8e599f135f"
 migrations_dir = "migrations"
