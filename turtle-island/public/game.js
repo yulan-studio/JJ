@@ -65,6 +65,7 @@ async function refreshScores() {
   const read = ++scoreRead;
   try {
     const response = await fetch('/api/scores',{cache:'no-store'});
+    if (response.status === 401) { window.location.replace('/login'); return; }
     if (!response.ok) throw Error('Score read failed');
     const scores = await response.json();
     if (read === scoreRead) acceptScores(scores);
@@ -222,6 +223,7 @@ get('submit').addEventListener('click',async()=>{
           headers:{'Content-Type':'application/json'},
           body:JSON.stringify({player:playerIds[player],mode:profile.mode,step,answer:selection})
         });
+        if (response.status === 401) { window.location.replace('/login'); return; }
         if (!response.ok) throw Error('Score write failed');
         const result = await response.json();
         ++scoreRead;

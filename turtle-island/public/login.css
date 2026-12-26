@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  color: #233c36;
+  background: #b5e6d9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.island {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 83% 19%, #fff2ae 0 5rem, transparent 5.1rem),
+    radial-gradient(ellipse at 13% 110%, #f7d891 0 22%, transparent 22.2%),
+    linear-gradient(155deg, #d7f2e6 5%, #8ed8ce 48%, #50a9a9 49%, #78cbd1 100%);
+}
+dialog {
+  max-height: calc(100% - 2rem);
+  width: min(430px, calc(100% - 2rem));
+  padding: 0;
+  border: 1px solid #e6e6ce;
+  border-radius: 26px;
+  background: #fffdf3;
+  color: inherit;
+  box-shadow: 0 22px 65px #193d4780;
+}
+dialog[open] { margin: auto; position: fixed; inset: 0; }
+dialog::backdrop { background: #18394340; }
+.illustration {
+  display: grid;
+  min-height: 112px;
+  place-items: center;
+  background: radial-gradient(ellipse at center bottom, #ffdf8c 0 39%, transparent 40%), #c4ebdb;
+}
+.illustration span { font-size: 3.5rem; filter: drop-shadow(0 5px 2px #245b4340); }
+form { padding: clamp(19px, 6vw, 31px); }
+h1 { margin: 0; font-size: clamp(1.65rem, 6vw, 2.25rem); letter-spacing: -.03em; line-height: 1.16; }
+.intro { margin: .65em 0 1.45em; color: #47675c; }
+label { font-weight: 750; }
+.password-field {
+  display: flex;
+  gap: .45rem;
+  margin: .45rem 0 1rem;
+}
+input, button { min-height: 46px; font: inherit; border-radius: 12px; }
+input { width: 100%; min-width: 0; padding: .6rem .8rem; border: 1px solid #a9c5b5; background: white; }
+button { cursor: pointer; padding: .5rem .8rem; white-space: nowrap; font-weight: 750; }
+button:focus-visible, input:focus-visible { outline: 3px solid #a84933; outline-offset: 2px; }
+button:disabled { cursor: wait; opacity: .7; }
+#toggle-password { background: #e7f3e9; color: #145e50; border: 1px solid #a9c5b5; }
+.enter { width: 100%; background: #145e50; color: #fff; border: 1px solid #145e50; }
+.enter:hover:not(:disabled) { background: #104a40; }
+.error { margin: -.2rem 0 .85rem; color: #a13220; }

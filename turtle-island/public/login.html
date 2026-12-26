@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登上中文小岛</title>
+  <link rel="stylesheet" href="/login.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <main class="island" aria-label="双头龟的中文小岛">
+    <dialog open aria-labelledby="island-title">
+      <div class="illustration" aria-hidden="true"><span>🐢</span></div>
+      <form id="family-login" method="post" action="/api/login">
+        <input type="hidden" name="username" value="family" autocomplete="username">
+        <h1 id="island-title">登上中文小岛</h1>
+        <p class="intro">输入家庭密码，小龟在岛上等你。</p>
+        <label for="family-password">家庭密码</label>
+        <div class="password-field">
+          <input type="password" id="family-password" name="password" autocomplete="current-password" maxlength="256" required autofocus>
+          <button type="button" id="toggle-password" aria-controls="family-password">显示</button>
+        </div>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button class="enter" type="submit">登岛</button>
+        <noscript><p>请在浏览器中启用 JavaScript 后再登录。</p></noscript>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

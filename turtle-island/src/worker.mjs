@@ -1,20 +1,36 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 const lesson = 'breakfast-v1';
 const foodOrders = [[0, 2], [1, 3], [1, 2]];
 const pointsPerOrder = 10;
 
-function authorized(request, password) {
-  const match = /^Basic ([A-Za-z0-9+/]+={0,2})$/i.exec(request.headers.get('Authorization') ?? '');
-  if (!match || match[1].length > 2048) return false;
-  const input = Buffer.from(match[1], 'base64');
-  const expected = Buffer.from('family:' + password, 'utf8');
-  if (input.length !== expected.length) {
+const cookieName = '__Host-turtle-family';
+const sessionSeconds = 12 * 60 * 60;
+const loginAssets = new Set(['/login', '/login.css', '/login.js']);
+
+function safeEqual(expected, input) {
+  if (expected.length !== input.length) {
     timingSafeEqual(expected, expected);
     return false;
   }
-  return timingSafeEqual(input, expected);
+  return timingSafeEqual(expected, input);
+}
+
+function signSession(payload, password) {
+  return createHmac('sha256', password).update('turtle-family-session-v1:' + payload).digest('base64url');
+}
+
+function authorized(request, password) {
+  const cookies = (request.headers.get('Cookie') ?? '').split(';');
+  const session = cookies.map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+  const match = /^(\d{1,12})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(session ?? '');
+  if (!match) return false;
+  const [, expiry, nonce, signature] = match;
+  if (Number(expiry) <= Math.floor(Date.now() / 1000)) return false;
+  const expected = signSession(expiry + '.' + nonce, password);
+  return safeEqual(Buffer.from(expected), Buffer.from(signature));
 }
 
 const headers = {
@@ -37,12 +53,9 @@ async function scores(db) {
   return totals;
 }
 
-async function recordOrder(request, env, origin) {
-  if (request.headers.get('Origin') !== origin) return json({error:'invalid_origin'}, 403);
-  if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') ?? '')) {
-    return json({error:'unsupported_content_type'}, 415);
-  }
-  if (!request.body) return json({error:'invalid_order'}, 400);
+async function readJson(request, maxBytes) {
+  if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') ?? '')) return {status:415};
+  if (!request.body) return {status:400};
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
   let raw = '';
@@ -51,14 +64,39 @@ async function recordOrder(request, env, origin) {
     const {done,value} = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 1024) {
+    if (size > maxBytes) {
       await reader.cancel();
-      return json({error:'order_too_large'}, 413);
+      return {status:413};
     }
     raw += decoder.decode(value,{stream:true});
   }
-  let order;
-  try { order = JSON.parse(raw + decoder.decode()); } catch { return json({error:'invalid_order'},400); }
+  try { return {body:JSON.parse(raw + decoder.decode())}; } catch { return {status:400}; }
+}
+
+async function login(request, password, origin) {
+  if (request.headers.get('Origin') !== origin) return json({error:'invalid_origin'}, 403);
+  const {body,status} = await readJson(request,2048);
+  if (status) return json({error:'invalid_login'},status);
+  if (typeof body?.password !== 'string' || !body.password ||
+      !safeEqual(Buffer.from(password), Buffer.from(body.password))) {
+    return json({error:'incorrect_password'},401);
+  }
+  const expiry = Math.floor(Date.now() / 1000) + sessionSeconds;
+  const payload = expiry + '.' + randomBytes(16).toString('base64url');
+  const token = payload + '.' + signSession(payload, password);
+  return new Response(null,{status:204,headers:{
+    ...headers,
+    'Set-Cookie':cookieName + '=' + token + '; Max-Age=' + sessionSeconds + '; Path=/; HttpOnly; Secure; SameSite=Lax'
+  }});
+}
+
+async function recordOrder(request, env, origin) {
+  if (request.headers.get('Origin') !== origin) return json({error:'invalid_origin'}, 403);
+  const {body:order,status} = await readJson(request,1024);
+  if (status) {
+    const errors = {400:'invalid_order',413:'order_too_large',415:'unsupported_content_type'};
+    return json({error:errors[status]},status);
+  }
   const {player, mode, step, answer} = order ?? {};
   if (!['jj','doudou'].includes(player) || !['food','words'].includes(mode) ||
       !Number.isInteger(step) || step < 0 || step >= foodOrders.length || !Array.isArray(answer)) {
@@ -74,27 +112,37 @@ async function recordOrder(request, env, origin) {
   return json({scores:await scores(env.DB), added:result.meta.changes === 1 ? pointsPerOrder : 0});
 }
 
+async function fetchAsset(request,env) {
+  const asset = await env.ASSETS.fetch(request);
+  const assetHeaders = new Headers(asset.headers);
+  for (const [name,value] of Object.entries(headers)) assetHeaders.set(name,value);
+  assetHeaders.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers:assetHeaders});
+}
+
 export default {
   async fetch(request,env) {
     if (!env.FAMILY_PASSWORD || !env.DB || !env.ASSETS) return json({error:'site_not_configured'},503);
-    if (!authorized(request,env.FAMILY_PASSWORD)) {
-      return new Response('Sign in to the family game.',{
-        status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="Turtle Island", charset="UTF-8"'}
-      });
-    }
     const url = new URL(request.url);
+    const assetMethod = request.method === 'GET' || request.method === 'HEAD';
     try {
+      if (url.pathname === '/api/login' && request.method === 'POST') {
+        return await login(request,env.FAMILY_PASSWORD,url.origin);
+      }
+      if (assetMethod && loginAssets.has(url.pathname)) return await fetchAsset(request,env);
+      if (!authorized(request,env.FAMILY_PASSWORD)) {
+        if (assetMethod && (url.pathname === '/' || request.headers.get('Sec-Fetch-Mode') === 'navigate')) {
+          return new Response(null,{status:302,headers:{...headers,Location:'/login'}});
+        }
+        return json({error:'login_required'},401);
+      }
       if (url.pathname === '/api/scores' && request.method === 'GET') return json(await scores(env.DB));
       if (url.pathname === '/api/orders' && request.method === 'POST') return await recordOrder(request,env,url.origin);
       if (url.pathname.startsWith('/api/')) return json({error:'not_found'},404);
-      if (request.method !== 'GET' && request.method !== 'HEAD') {
+      if (!assetMethod) {
         return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
       }
-      const asset = await env.ASSETS.fetch(request);
-      const assetHeaders = new Headers(asset.headers);
-      for (const [name,value] of Object.entries(headers)) assetHeaders.set(name,value);
-      assetHeaders.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
-      return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers:assetHeaders});
+      return await fetchAsset(request,env);
     } catch {
       return json({error:'temporarily_unavailable'},503);
     }
