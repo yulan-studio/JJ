@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在双头龟的早餐店里听中文、配早餐、拼句子。">
+<title>双头龟的中文小岛</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span aria-hidden="true">🐢</span>双头龟的中文小岛</div><nav class="segment" aria-label="选择玩家" id="players"><button data-player="JJ">JJ</button><button data-player="豆豆">豆豆</button><button data-player="一起玩">一起玩</button></nav></div></header>
+<main class="wrap">
+<section class="hero" aria-label="早餐店外的小岛风景"><div class="hero-copy"><p class="kicker">中文小岛 · 第一站</p><h1>小龟的早餐店</h1><p>「客人来了！等等，你又把豆浆喝掉了？」</p></div></section>
+<div class="layout">
+<aside class="card map-card"><h2>小岛地图</h2><ol class="map"><li aria-current="step"><span aria-hidden="true">🥟</span><span><strong>早餐店</strong><small>开放中</small></span></li><li><span aria-hidden="true">🚌</span><span><strong>小岛车站</strong><small>筹备中</small></span></li><li><span aria-hidden="true">🎁</span><span><strong>礼物铺</strong><small>筹备中</small></span></li></ol><p class="progress-label" id="record"></p><div class="scoreboard" aria-label="个人积分"><div class="score-row" id="score-row-jj"><strong>JJ</strong><span id="score-jj"></span></div><div class="score-row" id="score-row-doudou"><strong>豆豆</strong><span id="score-doudou"></span></div></div><p class="score-note">每张个人订单首次答对，得 10 分。</p><p class="score-note" id="sync-note" role="status"></p><button class="soft" id="sync-retry" hidden>刷新积分</button></aside>
+<section class="card" aria-labelledby="activity">
+<div class="game-head"><h2 id="activity">今天的订单</h2><span class="pill" id="counter"></span></div>
+<div class="settings"><div class="segment" id="modes" aria-label="练习方式"><button data-mode="food">听单配餐</button><button data-mode="words">拼句子</button></div><button class="soft" id="pinyin" aria-pressed="false">拼音</button></div>
+<div id="play">
+<div class="prompt"><div class="clue"><p id="order"></p><small id="order-pinyin" class="latin"></small></div><button class="primary" id="speak">🔊 听点单</button><button class="soft" id="reveal" aria-pressed="false">看订单</button></div>
+<p class="help" id="help"></p>
+<div id="choices" class="food-grid" aria-label="可选答案"></div>
+<div id="tray" class="tray"><h3 id="tray-label"></h3><div id="selection" class="items" aria-labelledby="tray-label"></div></div>
+<div class="controls"><button class="soft" id="clear">清空</button><button class="primary" id="submit">送餐</button></div>
+<p class="feedback" id="feedback" role="status" aria-atomic="true"></p>
+</div>
+<div class="done" id="done" hidden><h3 id="done-title"></h3><p id="done-text"></p><button class="primary" id="restart">再玩一次</button></div>
+</section>
+</div>
+</main>
+<script src="/game.js"></script>
+</body>
+</html>
